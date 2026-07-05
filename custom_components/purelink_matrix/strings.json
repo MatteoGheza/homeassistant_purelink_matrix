@@ -1,0 +1,48 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to PureLink Matrix",
+        "description": "Enter the connection details for your PureLink matrix device.",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "username": "Username",
+          "password": "Password"
+        },
+        "data_description": {
+          "host": "IP address or hostname of the PureLink device",
+          "port": "HTTP port (usually 80)",
+          "username": "Device login username",
+          "password": "Device login password"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect to the device. Check the host and port.",
+      "invalid_auth": "Invalid username or password.",
+      "unknown": "An unexpected error occurred."
+    },
+    "abort": {
+      "already_configured": "This device is already configured."
+    }
+  },
+  "entity": {
+    "select": {
+      "output_source": {
+        "name": "Source"
+      },
+      "input_edid": {
+        "name": "EDID"
+      }
+    },
+    "switch": {
+      "hdmi_audio": {
+        "name": "HDMI audio"
+      },
+      "de_embed_audio": {
+        "name": "De-embed audio"
+      }
+    }
+  }
+}

@@ -7,6 +7,7 @@ It allows you to control matrix routing directly from Home Assistant through nat
 
 - AI was used to help convert the original library into this Home Assistant custom component.
 - Testing and validation were performed manually.
+- Tested only with `PureTools PT-MA-HD44M 4x4 4K HDMI Matrix`.
 
 ## Thanks
 

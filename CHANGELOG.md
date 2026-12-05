@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.2
+
+- Brand logo resized to 384x256 (`logo.png`) and 768x512 (`logo@2x.png`), as required by
+  Home Assistant and HACS.
+
 ## 0.2.1
 
 - Brand icon at 256x256 (`icon.png`) and 512x512 (`icon@2x.png`), as required by

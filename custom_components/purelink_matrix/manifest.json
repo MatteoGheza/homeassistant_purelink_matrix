@@ -9,5 +9,5 @@
   "issue_tracker": "https://github.com/MatteoGheza/homeassistant_purelink_matrix/issues",
   "loggers": ["pypurelinkmatrix"],
   "requirements": ["pypurelinkmatrix==0.1.3"],
-  "version": "0.2.1"
+  "version": "0.2.2"
 }

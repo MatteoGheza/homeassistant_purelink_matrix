@@ -33,4 +33,5 @@ max-complexity = 25
     "SLF001",  # tests may poke at private helpers
     "PLR2004", # magic values are fine in assertions
     "S105",    # dummy passwords
+    "FBT001",  # boolean parametrize arguments
 ]

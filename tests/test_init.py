@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 from datetime import timedelta
 from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -278,20 +277,27 @@ async def test_diagnostics_redacted(
     assert diag["data"]["port_names"]["inputs"]["1"] == "Regia"
 
 
-@pytest.mark.enable_socket
-@pytest.mark.allow_hosts(["127.0.0.1"])
-async def test_probe_real_socket(
-    hass: HomeAssistant, mock_client: MagicMock, mock_config_entry: MockConfigEntry
+@pytest.mark.parametrize(
+    ("side_effect", "reachable"),
+    [(None, True), (ConnectionRefusedError, False), (TimeoutError, False)],
+)
+async def test_probe(
+    hass: HomeAssistant,
+    mock_client: MagicMock,
+    mock_config_entry: MockConfigEntry,
+    side_effect: type[Exception] | None,
+    reachable: bool,
 ) -> None:
-    """The reachability check is a plain TCP connect."""
-    server = await asyncio.start_server(lambda r, w: w.close(), "127.0.0.1", 0)
-    port = server.sockets[0].getsockname()[1]
+    """The reachability check is a plain TCP connect to the web port."""
     mock_config_entry.add_to_hass(hass)
     coordinator = PureLinkCoordinator(
-        hass, mock_config_entry, mock_client, "127.0.0.1", port
+        hass, mock_config_entry, mock_client, "192.168.1.50", 80
     )
-    assert await coordinator._async_probe()
-
-    server.close()
-    await server.wait_closed()
-    assert not await coordinator._async_probe()
+    writer = MagicMock(wait_closed=AsyncMock())
+    with patch(
+        "custom_components.purelink_matrix.coordinator.asyncio.open_connection",
+        AsyncMock(return_value=(MagicMock(), writer), side_effect=side_effect),
+    ) as open_connection:
+        assert await coordinator._async_probe() is reachable
+    open_connection.assert_awaited_once_with("192.168.1.50", 80)
+    assert writer.close.called is reachable

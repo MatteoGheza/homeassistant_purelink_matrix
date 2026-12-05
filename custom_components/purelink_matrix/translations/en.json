@@ -2,8 +2,8 @@
   "config": {
     "step": {
       "user": {
-        "title": "Connect to PureLink Matrix",
-        "description": "Enter the connection details for your PureLink matrix device.",
+        "title": "Connect to the PureLink matrix",
+        "description": "The matrix must be switched on while you set it up. Afterwards it can stay off: Home Assistant picks it up again when it is powered on.",
         "data": {
           "host": "Host",
           "port": "Port",
@@ -11,38 +11,86 @@
           "password": "Password"
         },
         "data_description": {
-          "host": "IP address or hostname of the PureLink device",
-          "port": "HTTP port (usually 80)",
-          "username": "Device login username",
-          "password": "Device login password"
+          "host": "IP address or hostname of the matrix, the one you use to open its web page.",
+          "port": "Port of the web page, almost always 80.",
+          "username": "Username of the matrix web page (admin by default).",
+          "password": "Password of the matrix web page (admin by default)."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Log in to the PureLink matrix again",
+        "description": "The matrix at {host} rejected the username or password.",
+        "data": {
+          "username": "Username",
+          "password": "Password"
+        },
+        "data_description": {
+          "username": "Username of the matrix web page.",
+          "password": "Password of the matrix web page."
+        }
+      },
+      "reconfigure": {
+        "title": "Change the PureLink matrix connection",
+        "description": "The matrix must be switched on to check the new settings.",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "username": "Username",
+          "password": "Password"
+        },
+        "data_description": {
+          "host": "IP address or hostname of the matrix.",
+          "port": "Port of the web page, almost always 80.",
+          "username": "Username of the matrix web page.",
+          "password": "Password of the matrix web page."
         }
       }
     },
     "error": {
-      "cannot_connect": "Failed to connect to the device. Check the host and port.",
-      "invalid_auth": "Invalid username or password.",
-      "unknown": "An unexpected error occurred."
+      "cannot_connect": "Could not connect to the matrix. Check that it is switched on and that the host and port are right.",
+      "invalid_auth": "The matrix rejected the username or password.",
+      "invalid_format": "Username and password can only contain 1 to 15 letters, digits or underscores.",
+      "unknown": "Unexpected error, see the logs for details."
     },
     "abort": {
-      "already_configured": "This device is already configured."
+      "already_configured": "This matrix is already configured.",
+      "reauth_successful": "Credentials updated.",
+      "reconfigure_successful": "Connection settings updated.",
+      "wrong_device": "That address belongs to a different matrix."
     }
   },
   "entity": {
+    "button": {
+      "recall_preset": {
+        "name": "Recall {preset_name}"
+      }
+    },
     "select": {
       "output_source": {
-        "name": "Source"
-      },
-      "input_edid": {
-        "name": "EDID"
+        "name": "{output_name} source"
       }
     },
     "switch": {
       "hdmi_audio": {
-        "name": "HDMI audio"
+        "name": "{output_name} HDMI audio"
       },
       "de_embed_audio": {
-        "name": "De-embed audio"
+        "name": "{output_name} de-embedded audio"
       }
+    }
+  },
+  "exceptions": {
+    "device_unreachable": {
+      "message": "The matrix at {host} is not reachable (probably switched off)."
+    },
+    "communication_error": {
+      "message": "Error reading the matrix status: {error}"
+    },
+    "invalid_auth": {
+      "message": "The matrix rejected the username or password."
+    },
+    "command_failed": {
+      "message": "The matrix at {host} did not accept the command: {error}"
     }
   }
 }

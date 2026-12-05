@@ -1,151 +1,81 @@
-"""Switch platform for PureLink Matrix — audio toggles."""
+"""
+Switch platform for PureLink Matrix: per-output audio toggles.
+
+Not loaded yet (see PLATFORMS in __init__.py): the audio commands have not been
+verified on a real device.
+"""
 
 from __future__ import annotations
 
-import logging
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.switch import SwitchEntity
-from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers.device_registry import DeviceInfo
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN
-from .coordinator import PureLinkCoordinator
+from .const import NUM_OUTPUTS
+from .entity import PureLinkEntity
 
-_LOGGER = logging.getLogger(__name__)
+if TYPE_CHECKING:
+    from homeassistant.core import HomeAssistant
+    from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-NUM_OUTPUTS = 4
+    from . import PureLinkConfigEntry
+    from .coordinator import PureLinkCoordinator
+
+PARALLEL_UPDATES = 1
 
 
 async def async_setup_entry(
-    hass: HomeAssistant,
-    entry: ConfigEntry,
-    async_add_entities: AddEntitiesCallback,
+    hass: HomeAssistant,  # noqa: ARG001
+    entry: PureLinkConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Set up PureLink Matrix switch entities."""
-    coordinator: PureLinkCoordinator = hass.data[DOMAIN][entry.entry_id]
-
-    port_names: dict[str, Any] = coordinator.data.get("port_names", {})
-    output_names: dict[str, str] = port_names.get("outputs", {})
-
-    entities: list[SwitchEntity] = []
-
-    for output in range(1, NUM_OUTPUTS + 1):
-        display_name = output_names.get(str(output), f"Output {output}")
-        entities.append(
-            PureLinkHdmiAudioSwitch(coordinator, entry, output, display_name)
-        )
-        entities.append(
-            PureLinkDeEmbedAudioSwitch(coordinator, entry, output, display_name)
-        )
-
-    async_add_entities(entities)
+    """Set up the audio switches."""
+    coordinator = entry.runtime_data
+    async_add_entities(
+        PureLinkAudioSwitch(coordinator, output, kind)
+        for output in range(1, NUM_OUTPUTS + 1)
+        for kind in ("hdmi", "de_embed")
+    )
 
 
-# ---------------------------------------------------------------------------
-# HDMI audio enable / disable
-# ---------------------------------------------------------------------------
-
-
-class PureLinkHdmiAudioSwitch(CoordinatorEntity[PureLinkCoordinator], SwitchEntity):
-    """Switch entity for toggling HDMI audio on an output."""
-
-    _attr_has_entity_name = True
-    _attr_translation_key = "hdmi_audio"
+class PureLinkAudioSwitch(PureLinkEntity, SwitchEntity):
+    """Enable or disable HDMI or de-embedded audio on an output."""
 
     def __init__(
-        self,
-        coordinator: PureLinkCoordinator,
-        entry: ConfigEntry,
-        output_num: int,
-        output_display_name: str,
+        self, coordinator: PureLinkCoordinator, output_num: int, kind: str
     ) -> None:
-        """Initialize the HDMI audio switch."""
-        super().__init__(coordinator)
+        """Initialize the switch."""
+        super().__init__(coordinator, f"output_{output_num}_{kind}_audio")
         self._output_num = output_num
-
-        self._attr_unique_id = f"{entry.entry_id}_output_{output_num}_hdmi_audio"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, entry.entry_id)},
-            name=f"PureLink Matrix ({entry.data.get('host', 'unknown')})",
-            manufacturer="PureLink",
-            model="PT-MA-HD44M",
+        self._kind = kind
+        self._attr_translation_key = f"{kind}_audio"
+        output_name = coordinator.port_names.get("outputs", {}).get(
+            str(output_num), f"Output {output_num}"
         )
-        self._attr_name = f"{output_display_name} HDMI audio"
+        self._attr_translation_placeholders = {"output_name": output_name}
 
     @property
-    def is_on(self) -> bool:
-        """Return True if HDMI audio is enabled."""
-        audio_state = self.coordinator.data.get("audio_state", {})
-        output_state = audio_state.get(str(self._output_num), {})
-        return output_state.get("hdmi", False)
+    def is_on(self) -> bool | None:
+        """Return True if this audio output is enabled."""
+        audio = (self.coordinator.data or {}).get("audio_state", {})
+        return audio.get(str(self._output_num), {}).get(self._kind)
 
-    async def async_turn_on(self, **kwargs: Any) -> None:
-        """Enable HDMI audio on this output."""
-        await self.coordinator.client.audio.async_set_hdmi_output(
-            output=self._output_num, enabled=True
+    async def _async_set(self, *, enabled: bool) -> None:
+        audio = self.coordinator.client.audio
+        setter = (
+            audio.async_set_hdmi_output
+            if self._kind == "hdmi"
+            else audio.async_set_de_embed_output
+        )
+        await self.coordinator.async_send_command(
+            lambda: setter(output=self._output_num, enabled=enabled)
         )
         await self.coordinator.async_request_refresh()
 
-    async def async_turn_off(self, **kwargs: Any) -> None:
-        """Disable HDMI audio on this output."""
-        await self.coordinator.client.audio.async_set_hdmi_output(
-            output=self._output_num, enabled=False
-        )
-        await self.coordinator.async_request_refresh()
+    async def async_turn_on(self, **kwargs: Any) -> None:  # noqa: ARG002
+        """Enable audio on this output."""
+        await self._async_set(enabled=True)
 
-
-# ---------------------------------------------------------------------------
-# De-embedded audio enable / disable
-# ---------------------------------------------------------------------------
-
-
-class PureLinkDeEmbedAudioSwitch(CoordinatorEntity[PureLinkCoordinator], SwitchEntity):
-    """Switch entity for toggling de-embedded audio on an output."""
-
-    _attr_has_entity_name = True
-    _attr_translation_key = "de_embed_audio"
-
-    def __init__(
-        self,
-        coordinator: PureLinkCoordinator,
-        entry: ConfigEntry,
-        output_num: int,
-        output_display_name: str,
-    ) -> None:
-        """Initialize the de-embed audio switch."""
-        super().__init__(coordinator)
-        self._output_num = output_num
-
-        self._attr_unique_id = f"{entry.entry_id}_output_{output_num}_de_embed_audio"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, entry.entry_id)},
-            name=f"PureLink Matrix ({entry.data.get('host', 'unknown')})",
-            manufacturer="PureLink",
-            model="PT-MA-HD44M",
-        )
-        self._attr_name = f"{output_display_name} de-embed audio"
-
-    @property
-    def is_on(self) -> bool:
-        """Return True if de-embedded audio is enabled."""
-        audio_state = self.coordinator.data.get("audio_state", {})
-        output_state = audio_state.get(str(self._output_num), {})
-        return output_state.get("de_embed", False)
-
-    async def async_turn_on(self, **kwargs: Any) -> None:
-        """Enable de-embedded audio on this output."""
-        await self.coordinator.client.audio.async_set_de_embed_output(
-            output=self._output_num, enabled=True
-        )
-        await self.coordinator.async_request_refresh()
-
-    async def async_turn_off(self, **kwargs: Any) -> None:
-        """Disable de-embedded audio on this output."""
-        await self.coordinator.client.audio.async_set_de_embed_output(
-            output=self._output_num, enabled=False
-        )
-        await self.coordinator.async_request_refresh()
+    async def async_turn_off(self, **kwargs: Any) -> None:  # noqa: ARG002
+        """Disable audio on this output."""
+        await self._async_set(enabled=False)

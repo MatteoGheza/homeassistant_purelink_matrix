@@ -1,0 +1,2 @@
+pytest-homeassistant-custom-component
+pypurelinkmatrix==0.1.3

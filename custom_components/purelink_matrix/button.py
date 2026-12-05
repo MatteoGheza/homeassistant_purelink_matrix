@@ -1,84 +1,58 @@
-"""Button platform for PureLink Matrix — preset recall."""
+"""Button platform for PureLink Matrix: preset recall."""
 
 from __future__ import annotations
 
 import asyncio
-import logging
+from typing import TYPE_CHECKING
 
 from homeassistant.components.button import ButtonEntity
-from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
-from homeassistant.helpers.device_registry import DeviceInfo
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN
-from .coordinator import PureLinkCoordinator
+from .const import NUM_PRESETS
+from .entity import PureLinkEntity
 
-_LOGGER = logging.getLogger(__name__)
+if TYPE_CHECKING:
+    from homeassistant.core import HomeAssistant
+    from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-NUM_PRESETS = 8
+    from . import PureLinkConfigEntry
+    from .coordinator import PureLinkCoordinator
+
+# One command at a time: the device does not cope with concurrent requests.
+PARALLEL_UPDATES = 1
 
 
 async def async_setup_entry(
-    hass: HomeAssistant,
-    entry: ConfigEntry,
-    async_add_entities: AddEntitiesCallback,
+    hass: HomeAssistant,  # noqa: ARG001
+    entry: PureLinkConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Set up PureLink Matrix button entities."""
-    coordinator: PureLinkCoordinator = hass.data[DOMAIN][entry.entry_id]
-
-    entities: list[ButtonEntity] = []
-
-    for preset in range(1, NUM_PRESETS + 1):
-        entities.append(
-            PureLinkPresetButton(
-                coordinator,
-                entry,
-                preset,
-            )
-        )
-
-    async_add_entities(entities)
+    """Set up the preset recall buttons."""
+    coordinator = entry.runtime_data
+    async_add_entities(
+        PureLinkPresetButton(coordinator, preset)
+        for preset in range(1, NUM_PRESETS + 1)
+    )
 
 
-class PureLinkPresetButton(CoordinatorEntity[PureLinkCoordinator], ButtonEntity):
-    """Button entity that recalls a specific matrix routing preset."""
+class PureLinkPresetButton(PureLinkEntity, ButtonEntity):
+    """Recall one of the routing presets stored in the matrix."""
 
-    _attr_has_entity_name = True
+    _attr_translation_key = "recall_preset"
 
-    def __init__(
-        self,
-        coordinator: PureLinkCoordinator,
-        entry: ConfigEntry,
-        preset_num: int,
-    ) -> None:
-        """Initialize the preset button."""
-        super().__init__(coordinator)
+    def __init__(self, coordinator: PureLinkCoordinator, preset_num: int) -> None:
+        """Initialize the button."""
+        super().__init__(coordinator, f"preset_{preset_num}")
         self._preset_num = preset_num
-
-        self._attr_unique_id = f"{entry.entry_id}_preset_{preset_num}"
-        self.entity_id = f"button.purelink_preset_{preset_num}"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, entry.entry_id)},
-            name=f"PureLink Matrix ({entry.data.get('host', 'unknown')})",
-            manufacturer="PureLink",
-            model="PT-MA-HD44M",
+        preset_name = coordinator.port_names.get("presets", {}).get(
+            str(preset_num), f"Preset {preset_num}"
         )
-
-    @property
-    def name(self) -> str:
-        """Return the name of the button dynamically."""
-        port_names = self.coordinator.data.get("port_names", {})
-        presets = port_names.get("presets", {})
-        preset_name = presets.get(str(self._preset_num), f"Preset {self._preset_num}")
-        return f"Recall {preset_name}"
+        self._attr_translation_placeholders = {"preset_name": preset_name}
 
     async def async_press(self) -> None:
         """Recall the preset."""
-        await self.coordinator.client.video.async_recall_preset(self._preset_num)
-
-        # Recalling a preset changes the routing, so wait a second for the switch
-        # to complete, then poll the device for updated routing/state.
-        # await asyncio.sleep(1.0)
+        await self.coordinator.async_send_command(
+            lambda: self.coordinator.client.video.async_recall_preset(self._preset_num)
+        )
+        # Give the matrix a second to switch, then read the new routing.
+        await asyncio.sleep(1)
         await self.coordinator.async_request_refresh()

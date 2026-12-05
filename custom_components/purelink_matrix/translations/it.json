@@ -1,0 +1,96 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Collega la matrice PureLink",
+        "description": "Durante la configurazione la matrice deve essere accesa. Dopo può restare spenta: Home Assistant la ritrova quando viene riaccesa.",
+        "data": {
+          "host": "Host",
+          "port": "Porta",
+          "username": "Nome utente",
+          "password": "Password"
+        },
+        "data_description": {
+          "host": "Indirizzo IP o nome host della matrice, quello che usi per aprire la sua pagina web.",
+          "port": "Porta della pagina web, quasi sempre 80.",
+          "username": "Nome utente della pagina web della matrice (predefinito: admin).",
+          "password": "Password della pagina web della matrice (predefinita: admin)."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Accedi di nuovo alla matrice PureLink",
+        "description": "La matrice {host} ha rifiutato nome utente o password.",
+        "data": {
+          "username": "Nome utente",
+          "password": "Password"
+        },
+        "data_description": {
+          "username": "Nome utente della pagina web della matrice.",
+          "password": "Password della pagina web della matrice."
+        }
+      },
+      "reconfigure": {
+        "title": "Modifica la connessione alla matrice PureLink",
+        "description": "Per verificare le nuove impostazioni la matrice deve essere accesa.",
+        "data": {
+          "host": "Host",
+          "port": "Porta",
+          "username": "Nome utente",
+          "password": "Password"
+        },
+        "data_description": {
+          "host": "Indirizzo IP o nome host della matrice.",
+          "port": "Porta della pagina web, quasi sempre 80.",
+          "username": "Nome utente della pagina web della matrice.",
+          "password": "Password della pagina web della matrice."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Impossibile collegarsi alla matrice. Controlla che sia accesa e che host e porta siano corretti.",
+      "invalid_auth": "La matrice ha rifiutato nome utente o password.",
+      "invalid_format": "Nome utente e password possono contenere solo da 1 a 15 lettere, cifre o trattini bassi.",
+      "unknown": "Errore imprevisto, controlla i log."
+    },
+    "abort": {
+      "already_configured": "Questa matrice è già configurata.",
+      "reauth_successful": "Credenziali aggiornate.",
+      "reconfigure_successful": "Impostazioni di connessione aggiornate.",
+      "wrong_device": "Quell'indirizzo appartiene a un'altra matrice."
+    }
+  },
+  "entity": {
+    "button": {
+      "recall_preset": {
+        "name": "Richiama {preset_name}"
+      }
+    },
+    "select": {
+      "output_source": {
+        "name": "Sorgente {output_name}"
+      }
+    },
+    "switch": {
+      "hdmi_audio": {
+        "name": "Audio HDMI {output_name}"
+      },
+      "de_embed_audio": {
+        "name": "Audio de-embedded {output_name}"
+      }
+    }
+  },
+  "exceptions": {
+    "device_unreachable": {
+      "message": "La matrice {host} non è raggiungibile (probabilmente è spenta)."
+    },
+    "communication_error": {
+      "message": "Errore nella lettura dello stato della matrice: {error}"
+    },
+    "invalid_auth": {
+      "message": "La matrice ha rifiutato nome utente o password."
+    },
+    "command_failed": {
+      "message": "La matrice {host} non ha accettato il comando: {error}"
+    }
+  }
+}

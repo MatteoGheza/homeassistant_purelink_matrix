@@ -1,0 +1,3 @@
+homeassistant
+pypurelinkmatrix==0.1.3
+ruff

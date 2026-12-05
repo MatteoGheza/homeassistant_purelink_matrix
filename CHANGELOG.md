@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1
+
+- Brand icon at 256x256 (`icon.png`) and 512x512 (`icon@2x.png`), as required by
+  Home Assistant and HACS.
+
 ## 0.2.0
 
 Requires pypurelinkmatrix 0.1.3 and Home Assistant 2025.3 or newer.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.3
+
+- The password field is masked in the setup, re-authentication and reconfigure forms.
+
 ## 0.2.2
 
 - Brand logo resized to 384x256 (`logo.png`) and 768x512 (`logo@2x.png`), as required by

@@ -11,6 +11,11 @@ from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PORT, CONF_USERNAME
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.device_registry import format_mac
+from homeassistant.helpers.selector import (
+    TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
+)
 from pypurelinkmatrix import PureLinkClient
 from pypurelinkmatrix.exceptions import (
     AuthenticationError,
@@ -37,7 +42,9 @@ CONNECTION_SCHEMA = {
 }
 CREDENTIALS_SCHEMA = {
     vol.Required(CONF_USERNAME, default=DEFAULT_USERNAME): str,
-    vol.Required(CONF_PASSWORD, default=DEFAULT_PASSWORD): str,
+    vol.Required(CONF_PASSWORD, default=DEFAULT_PASSWORD): TextSelector(
+        TextSelectorConfig(type=TextSelectorType.PASSWORD)
+    ),
 }
 
 
